@@ -1,11 +1,13 @@
 import * as THREE from 'three/webgpu';
 import {
   FaceDir,
+  FrontDir,
   LightingKey,
   MassingBox,
   MassingState,
   StyleKey,
 } from '../core/types';
+import { oppositeDir } from '../core/math2d';
 import {
   computeMergedExteriorPatches,
   computeStateBounds,
@@ -37,7 +39,7 @@ export interface ShopfrontBuildResult {
   };
 }
 
-interface VerticalPatch {
+export interface VerticalPatch {
   dir: '+z' | '-z' | '+x' | '-x';
   plane: number;
   u0: number;
@@ -46,13 +48,13 @@ interface VerticalPatch {
   v1: number;
 }
 
-interface PlacedCircle {
+export interface PlacedCircle {
   x: number;
   z: number;
   r: number;
 }
 
-interface EntranceSpot {
+export interface EntranceSpot {
   x: number;
   z: number;
   ox: number;
@@ -73,7 +75,7 @@ function hash2(a: number, b: number): number {
  *  - d is outward offset along the exterior normal (d=0 is massing plane, d>0 projects out, d<0 recesses in)
  * Guarantees right × up === outward normal for ALL 4 vertical directions!
  */
-class FacadeFrame {
+export class FacadeFrame {
   public readonly dir: '+z' | '-z' | '+x' | '-x';
   public readonly plane: number;
   public readonly u0: number;
@@ -178,7 +180,7 @@ class FacadeFrame {
   }
 }
 
-function pointInsideAnyBox(boxes: MassingBox[], x: number, y: number, z: number, pad = 0.02): boolean {
+export function pointInsideAnyBox(boxes: MassingBox[], x: number, y: number, z: number, pad = 0.02): boolean {
   for (const bx of boxes) {
     if (
       x > bx.min[0] - pad &&
@@ -194,7 +196,7 @@ function pointInsideAnyBox(boxes: MassingBox[], x: number, y: number, z: number,
   return false;
 }
 
-function pointNearAnyGroundBox(boxes: MassingBox[], x: number, z: number, margin: number): boolean {
+export function pointNearAnyGroundBox(boxes: MassingBox[], x: number, z: number, margin: number): boolean {
   for (const bx of boxes) {
     if (bx.min[1] >= 2.2) continue;
     if (
@@ -347,7 +349,7 @@ function addBistroChair(
   b.addQuad(slatMat, slatPts(-sw, sy0, szB), slatPts(sw, sy0, szB), slatPts(sw, sy0, szF), slatPts(-sw, sy0, szF), 0.3, 0.1);
 }
 
-function addBistroTableSet(
+export function addBistroTableSet(
   b: MaterialGeometryBatcher<ShopMatKey>,
   cx: number,
   y0: number,
@@ -403,7 +405,7 @@ function addBistroTableSet(
   }
 }
 
-function addChalkboardEasel(
+export function addChalkboardEasel(
   b: MaterialGeometryBatcher<ShopMatKey>,
   cx: number,
   y0: number,
@@ -470,7 +472,7 @@ function addChalkboardEasel(
   b.addOrientedCylinder('brass', toW(boardW * 0.46, 0.34, 0.17), toW(boardW * 0.46, 0.34, -0.17), 0.006, 0.006, 5);
 }
 
-function addPottedLaurel(
+export function addPottedLaurel(
   b: MaterialGeometryBatcher<ShopMatKey>,
   foliage: BotanicalFoliageBatcher,
   cx: number,
@@ -490,7 +492,7 @@ function addPottedLaurel(
   foliage.addPottedPlant(cx, y0 + 0.72, cz, 0.56, seed + 37, palette);
 }
 
-type EndKind = 'convex' | 'concave' | 'flush';
+export type EndKind = 'convex' | 'concave' | 'flush';
 
 /**
  * Classifies the left (s=0) or right (s=W) vertical edge of a facade patch at elevation yMid:
@@ -498,7 +500,7 @@ type EndKind = 'convex' | 'concave' | 'flush';
  * - 'convex' : open air on both sides -> true 90° outer architectural corner
  * - 'flush'  : coplanar wall continues behind d = 0 (e.g. a height setback step)
  */
-function classifyFacadeEnd(
+export function classifyFacadeEnd(
   frame: FacadeFrame,
   end: 'left' | 'right',
   yMid: number,
@@ -520,7 +522,7 @@ function classifyFacadeEnd(
  * Checks whether an upper cantilevered massing overhangs right above a ground storefront strip
  * (e.g. Corner Bistro's covered ground arcade), so we never hang outdoor awnings under an indoor ceiling!
  */
-function hasOverheadCantilever(
+export function hasOverheadCantilever(
   frame: FacadeFrame,
   s0: number,
   s1: number,
@@ -570,7 +572,7 @@ function addCornerAwareCornice(
   frame.addBox(b, mat, sA, y0, dBack, sB, y1, proj, uvScale);
 }
 
-function addVintageStreetlamp(
+export function addVintageStreetlamp(
   b: MaterialGeometryBatcher<ShopMatKey>,
   cx: number,
   y0: number,
@@ -621,25 +623,29 @@ function addVintageStreetlamp(
   dynamicLights.push({ light: ptLight, kind: 'lamp' });
 }
 
-function addProjectingBladeSign(
+export function addProjectingBladeSign(
   b: MaterialGeometryBatcher<ShopMatKey>,
   frame: FacadeFrame,
   sCorner: number,
   yCenter: number,
   style: StyleKey
 ): void {
-  if (style === 'style-c') {
-    // Sleek vertical Japanese wooden-and-washi backlit Andon lantern box sign!
-    const signCenterD = 0.48;
-    const halfH = 0.42;
-    const halfD = 0.20;
+  if (style === 'style-c' || style === 'style-f' || style === 'style-d') {
+    // Vertical backlit lantern / architectural neon blade sign
+    const isNeon = style === 'style-f';
+    const isModern = style === 'style-d';
+    const signCenterD = isNeon ? 0.52 : 0.48;
+    const halfH = isNeon ? 0.56 : 0.44;
+    const halfD = isNeon ? 0.22 : 0.20;
     const halfT = 0.055;
-    frame.addBox(b, 'iron', sCorner - 0.045, yCenter - halfH, 0.02, sCorner + 0.045, yCenter + halfH, 0.05, 0.5);
-    frame.addBox(b, 'iron', sCorner - 0.02, yCenter + halfH - 0.08, 0.04, sCorner + 0.02, yCenter + halfH - 0.04, signCenterD, 0.5);
-    frame.addBox(b, 'iron', sCorner - 0.02, yCenter - halfH + 0.04, 0.04, sCorner + 0.02, yCenter - halfH + 0.08, signCenterD, 0.5);
+    const frameMat: ShopMatKey = isModern ? 'steel' : 'iron';
+    const bodyMat: ShopMatKey = isNeon ? 'iron' : isModern ? 'steel' : 'accentWood';
+    frame.addBox(b, frameMat, sCorner - 0.045, yCenter - halfH, 0.02, sCorner + 0.045, yCenter + halfH, 0.05, 0.5);
+    frame.addBox(b, frameMat, sCorner - 0.02, yCenter + halfH - 0.08, 0.04, sCorner + 0.02, yCenter + halfH - 0.04, signCenterD, 0.5);
+    frame.addBox(b, frameMat, sCorner - 0.02, yCenter - halfH + 0.04, 0.04, sCorner + 0.02, yCenter - halfH + 0.08, signCenterD, 0.5);
     frame.addBeveledBox(
       b,
-      'accentWood',
+      bodyMat,
       sCorner - halfT,
       yCenter - halfH,
       signCenterD - halfD,
@@ -649,6 +655,10 @@ function addProjectingBladeSign(
       0.012,
       0.6
     );
+    if (isNeon) {
+      frame.addBox(b, 'warmGlow', sCorner - halfT - 0.008, yCenter - halfH - 0.015, signCenterD - halfD - 0.015, sCorner + halfT + 0.008, yCenter - halfH + 0.015, signCenterD + halfD + 0.015, 0.5);
+      frame.addBox(b, 'warmGlow', sCorner - halfT - 0.008, yCenter + halfH - 0.015, signCenterD - halfD - 0.015, sCorner + halfT + 0.008, yCenter + halfH + 0.015, signCenterD + halfD + 0.015, 0.5);
+    }
     const fOff = halfT + 0.006;
     const fH = halfH - 0.032;
     const fD = halfD - 0.032;
@@ -875,7 +885,7 @@ function addStripedAwning(
  * Builds the ground-floor boutique shopfront along an exposed vertical patch (v0 < 0.15).
  * Fully 90°-corner aware: zero inner-corner awning, cornice, pier, or soffit clashes!
  */
-function buildGroundStorefront(
+export function buildGroundStorefront(
   b: MaterialGeometryBatcher<ShopMatKey>,
   frame: FacadeFrame,
   v0: number,
@@ -884,7 +894,10 @@ function buildGroundStorefront(
   showAwnings: boolean,
   allBoxes: MassingBox[],
   entrances: EntranceSpot[],
-  hasSignAllowed: boolean
+  hasSignAllowed: boolean,
+  omitWindowPendants = false,
+  primaryFrontDir: FrontDir = '+z',
+  secondarySideDir: FrontDir = '+x'
 ): number {
   const W = frame.width;
   const yMid = (v0 + shopTop) * 0.5;
@@ -967,8 +980,9 @@ function buildGroundStorefront(
   const mullionW = 0.15;
 
   // Choose one recessed entrance bay on prominent street-facing or wide ground facades
-  const isStreetSide = frame.dir === '+z' || frame.dir === '+x';
-  const hasDoor = usableW >= 2.75 && (isStreetSide || bayCount >= 3);
+  const isStreetSide = frame.dir === primaryFrontDir || frame.dir === secondarySideDir;
+  const isRearWall = frame.dir === oppositeDir(primaryFrontDir);
+  const hasDoor = usableW >= 2.75 && isStreetSide;
   const doorBayIdx = hasDoor ? (bayCount % 2 === 1 ? Math.floor(bayCount / 2) : bayCount - 1) : -1;
 
   let vitrineCount = 0;
@@ -1131,10 +1145,12 @@ function buildGroundStorefront(
         b.addCylinder('bottleAmber', pStand2[0] - 0.04, shelfTop + 0.025, shelfTop + 0.24, pStand2[2], 0.038, 0.032, 10);
         b.addCylinder('bottleGreen', pStand2[0] + 0.05, shelfTop + 0.025, shelfTop + 0.21, pStand2[2], 0.034, 0.028, 10);
 
-        const lampPos = frame.pt(wMid, transomY - 0.32, -0.38);
-        b.addCylinder('brass', lampPos[0], lampPos[1] + 0.14, friezeBot - 0.04, lampPos[2], 0.008, 0.008, 6);
-        b.addCylinder('brass', lampPos[0], lampPos[1], lampPos[1] + 0.15, lampPos[2], 0.14, 0.036, 14);
-        b.addSphere('warmGlow', lampPos[0], lampPos[1] - 0.01, lampPos[2], 0.055, 10, 8);
+        if (!omitWindowPendants) {
+          const lampPos = frame.pt(wMid, transomY - 0.32, -0.38);
+          b.addCylinder('brass', lampPos[0], lampPos[1] + 0.14, friezeBot - 0.04, lampPos[2], 0.008, 0.008, 6);
+          b.addCylinder('brass', lampPos[0], lampPos[1], lampPos[1] + 0.15, lampPos[2], 0.14, 0.036, 14);
+          b.addSphere('warmGlow', lampPos[0], lampPos[1] - 0.01, lampPos[2], 0.055, 10, 8);
+        }
       }
     }
   }
@@ -1169,7 +1185,7 @@ function buildGroundStorefront(
   // - NEVER hang deep awnings on narrow recessed side returns (< 2.2m with a concave inner corner!)
   // - At concave 90° inner corners: pull back cleanly clear of perpendicular wall OR 45° miter cleanly!
   const isNarrowRecessedCheek = W < 2.25 && (leftEnd === 'concave' || rightEnd === 'concave');
-  if (showAwnings && !coveredAbove && !isNarrowRecessedCheek && innerW >= 1.55) {
+  if (showAwnings && !coveredAbove && !isNarrowRecessedCheek && !isRearWall && innerW >= 1.55) {
     const yMount = friezeBot - 0.03;
     const awProj = style === 'style-c' ? 0.86 : 1.16;
 
@@ -1219,7 +1235,7 @@ function buildGroundStorefront(
  * realistic 3D recessed interiors with curtains/blinds, wrought-iron Juliet railings + flower boxes,
  * convex-only corner quoins, and razor-clean 90°-corner-aware cornices.
  */
-function buildUpperFacade(
+export function buildUpperFacade(
   b: MaterialGeometryBatcher<ShopMatKey>,
   foliage: BotanicalFoliageBatcher,
   frame: FacadeFrame,
@@ -1275,11 +1291,19 @@ function buildUpperFacade(
       continue;
     }
 
-    const bayCount = Math.max(1, Math.round(span / 2.25));
+    const isModernGlass = style === 'style-d';
+    const isNeonNight = style === 'style-f';
+    const isShanghai = style === 'style-e';
+
+    const bayCount = Math.max(1, Math.round(span / (isModernGlass ? 2.4 : 2.25)));
     const bayW = span / bayCount;
-    const winW = Math.min(bayW * 0.58, style === 'style-b' ? 1.34 : 1.22);
-    const winBot = sy0 + (style === 'style-a' ? 0.44 : 0.72);
-    const winTop = Math.min(sy1 - 0.46, winBot + (style === 'style-a' ? 2.18 : 1.90));
+    const winW = isModernGlass
+      ? Math.min(bayW * 0.80, 1.92)
+      : Math.min(bayW * 0.58, style === 'style-b' || isShanghai ? 1.34 : 1.24);
+    const winBot = sy0 + (style === 'style-a' ? 0.44 : isModernGlass ? 0.24 : 0.70);
+    const winTop = isModernGlass
+      ? Math.min(sy1 - 0.26, winBot + 2.75)
+      : Math.min(sy1 - 0.46, winBot + (style === 'style-a' || isShanghai ? 2.16 : 1.92));
     const wallUv = style === 'style-a' ? 2.6 : 1.85;
 
     // Solid bottom spandrel & top header bands (NEVER overlap window openings!)
@@ -1292,8 +1316,8 @@ function buildUpperFacade(
     frame.addBox(b, 'upperWall', sMin, winBot, -0.26, firstWinL, winTop, 0.0, wallUv);
     frame.addBox(b, 'upperWall', lastWinR, winBot, -0.26, sMax, winTop, 0.0, wallUv);
 
-    // Dressed stone corner quoins STRICTLY on TRUE CONVEX 90° OUTER CORNERS (NEVER inside concave L-corners!)
-    if (style !== 'style-c' && usableW >= 2.1) {
+    // Dressed stone corner quoins on classic European/Shanghai brick masonry corners
+    if ((style === 'style-a' || style === 'style-b' || isShanghai) && usableW >= 2.1) {
       const qCount = Math.max(5, Math.floor(sh / 0.40));
       const qh = (sh - 0.24) / qCount; // Stop neatly below crowning cornice!
       const qD = 0.032;
@@ -1338,15 +1362,30 @@ function buildUpperFacade(
       frame.addBox(b, 'cornice', w0 - 0.055, winBot - 0.19, 0.004, w0 + 0.035, winBot - 0.075, 0.068, 0.8);
       frame.addBox(b, 'cornice', w1 - 0.035, winBot - 0.19, 0.004, w1 + 0.055, winBot - 0.075, 0.068, 0.8);
 
-      // Crown lintel hood + central sculpted stone keystone (Paris & SoHo realism!)
-      frame.addBeveledBox(b, 'cornice', w0 - 0.10, winTop, -0.18, w1 + 0.10, winTop + 0.125, 0.082, 0.012, 1.0);
-      if (style !== 'style-c') {
-        frame.addBeveledBox(b, 'cornice', wm - 0.075, winTop - 0.025, 0.01, wm + 0.075, winTop + 0.16, 0.105, 0.01, 0.8);
+      // Crown lintel hood + central sculpted stone keystone (Paris, SoHo & Shanghai!)
+      if (!isModernGlass && !isNeonNight) {
+        frame.addBeveledBox(b, 'cornice', w0 - 0.10, winTop, -0.18, w1 + 0.10, winTop + 0.125, 0.082, 0.012, 1.0);
+        if (style !== 'style-c') {
+          frame.addBeveledBox(b, 'cornice', wm - 0.075, winTop - 0.025, 0.01, wm + 0.075, winTop + 0.16, 0.105, 0.01, 0.8);
+        }
+      } else if (isModernGlass) {
+        // Architectural aluminum solar fin hood above curtain-wall bay
+        frame.addBox(b, 'steel', w0 - 0.06, winTop, -0.10, w1 + 0.06, winTop + 0.065, 0.24, 1.0);
+      } else if (isNeonNight) {
+        // Glowing neon horizontal light trim above dark window bay
+        frame.addBox(b, 'warmGlow', w0 + 0.02, winTop + 0.02, 0.005, w1 - 0.02, winTop + 0.065, 0.045, 0.6);
       }
 
       // Slender realistic recessed window sash & muntins (d = -0.145..-0.095)
-      const sashMat: ShopMatKey = style === 'style-a' ? 'trim' : style === 'style-b' ? 'iron' : 'accentWood';
-      const sashW = style === 'style-b' ? 0.036 : 0.044;
+      const sashMat: ShopMatKey =
+        style === 'style-a'
+          ? 'trim'
+          : isModernGlass
+            ? 'steel'
+            : style === 'style-b' || isNeonNight
+              ? 'iron'
+              : 'accentWood';
+      const sashW = style === 'style-b' || isModernGlass ? 0.036 : 0.044;
       frame.addBox(b, sashMat, w0, winBot, -0.15, w0 + sashW, winTop, -0.095, 0.8);
       frame.addBox(b, sashMat, w1 - sashW, winBot, -0.15, w1, winTop, -0.095, 0.8);
       frame.addBox(b, sashMat, w0, winBot, -0.15, w1, winBot + sashW, -0.095, 0.8);
@@ -1433,6 +1472,20 @@ function buildUpperFacade(
           frame.addBox(b, 'shopfront', lx, winBot + 0.06, 0.02, lx + 0.032, winTop - 0.06, 0.072, 0.8);
         }
         frame.addBox(b, 'iron', w0 - 0.04, winBot + 0.34, 0.068, w1 + 0.04, winBot + 0.37, 0.092, 0.5);
+      } else if (isModernGlass) {
+        // Contemporary Curtain Wall: subtle interior ceiling light band & crisp aluminum vertical mullion fin
+        frame.addBox(b, 'steel', wm - 0.018, winBot + 0.02, 0.01, wm + 0.018, winTop - 0.02, 0.095, 0.6);
+        frame.addBox(b, 'warmGlow', w0 + 0.08, winTop - 0.10, -0.22, w1 - 0.08, winTop - 0.05, -0.16, 0.6);
+      } else if (isNeonNight) {
+        // Neon Night District: illuminated horizontal neon bar & dark metal AC louver bar
+        frame.addBox(b, 'warmGlow', w0 + 0.04, winBot + 0.06, 0.03, w1 - 0.04, winBot + 0.10, 0.065, 0.5);
+        frame.addBox(b, 'iron', w0 - 0.03, winBot + 0.26, 0.055, w1 + 0.03, winBot + 0.29, 0.085, 0.5);
+      } else if (isShanghai) {
+        // Shanghai Bund Heritage: wrought-iron floral balcony grill & red brick corbel sill
+        frame.addBox(b, 'iron', w0 - 0.04, winBot + 0.42, 0.09, w1 + 0.04, winBot + 0.455, 0.125, 0.5);
+        frame.addBox(b, 'iron', w0 - 0.04, winBot + 0.04, 0.09, w0 - 0.012, winBot + 0.45, 0.12, 0.5);
+        frame.addBox(b, 'iron', w1 + 0.012, winBot + 0.04, 0.09, w1 + 0.04, winBot + 0.45, 0.12, 0.5);
+        frame.addBox(b, 'brass', wm - 0.04, winBot + 0.20, 0.095, wm + 0.04, winBot + 0.28, 0.13, 0.5);
       } else {
         // SoHo Brick: exposed black steel lintel beam with bolts + iron window safety bar
         frame.addBox(b, 'iron', w0 - 0.12, winTop + 0.015, 0.005, w1 + 0.12, winTop + 0.135, 0.065, 0.8);
@@ -1503,12 +1556,14 @@ function buildUpperFacade(
  * backlit bottle shelves, glowing brass pendant lamps, and interior bistro seating).
  * Strictly inset >= 0.28m from outer exterior faces -> ZERO z-fighting!
  */
-function buildGroundInterior(
+export function buildGroundInterior(
   b: MaterialGeometryBatcher<ShopMatKey>,
   box: MassingBox,
   allBoxes: MassingBox[],
   style: StyleKey,
-  dynamicLights: DynamicShopLight[]
+  dynamicLights: DynamicShopLight[],
+  omitCeiling = false,
+  frontDir: FrontDir = '+z'
 ): number {
   const shopTop = Math.min(box.max[1], GROUND_STORY_H);
   if (box.min[1] >= 0.15 || shopTop < 2.3) return 0;
@@ -1533,120 +1588,234 @@ function buildGroundInterior(
   const d = z1 - z0;
   if (w < 1.2 || d < 1.2) return 0;
 
+  const cx = (x0 + x1) * 0.5;
+  const cz = (z0 + z1) * 0.5;
+  const isRotatedSide = frontDir === '+x' || frontDir === '-x';
+  const roomW = isRotatedSide ? d : w;
+  const roomD = isRotatedSide ? w : d;
+
+  // Map local room coordinates (u across width, v toward front street wall) to world XZ
+  const toW = (u: number, v: number): [number, number] => {
+    switch (frontDir) {
+      case '+z':
+        return [cx + u, cz + v];
+      case '-z':
+        return [cx - u, cz - v];
+      case '+x':
+        return [cx + v, cz - u];
+      case '-x':
+        return [cx - v, cz + u];
+    }
+  };
+  const bistroFacingBase =
+    frontDir === '+z' ? 0 : frontDir === '-z' ? Math.PI : frontDir === '+x' ? Math.PI * 0.5 : -Math.PI * 0.5;
+
+  const addLocalBox = (
+    mat: ShopMatKey,
+    u0: number,
+    y0: number,
+    v0: number,
+    u1: number,
+    y1: number,
+    v1: number,
+    uvScale: number
+  ) => {
+    const pA = toW(u0, v0);
+    const pB = toW(u1, v1);
+    b.addBox(
+      mat,
+      Math.min(pA[0], pB[0]),
+      y0,
+      Math.min(pA[1], pB[1]),
+      Math.max(pA[0], pB[0]),
+      y1,
+      Math.max(pA[1], pB[1]),
+      uvScale
+    );
+  };
+
+  const addLocalBeveledBox = (
+    mat: ShopMatKey,
+    u0: number,
+    y0: number,
+    v0: number,
+    u1: number,
+    y1: number,
+    v1: number,
+    bevel: number,
+    uvScale: number
+  ) => {
+    const pA = toW(u0, v0);
+    const pB = toW(u1, v1);
+    b.addBeveledBox(
+      mat,
+      Math.min(pA[0], pB[0]),
+      y0,
+      Math.min(pA[1], pB[1]),
+      Math.max(pA[0], pB[0]),
+      y1,
+      Math.max(pA[1], pB[1]),
+      bevel,
+      uvScale
+    );
+  };
+
+  const addLocalCylinder = (
+    mat: ShopMatKey,
+    u: number,
+    y0: number,
+    y1: number,
+    v: number,
+    rTop: number,
+    rBot: number,
+    segs: number
+  ) => {
+    const p = toW(u, v);
+    b.addCylinder(mat, p[0], y0, y1, p[1], rTop, rBot, segs);
+  };
+
+  const addLocalSphere = (
+    mat: ShopMatKey,
+    u: number,
+    y: number,
+    v: number,
+    radius: number,
+    wSeg: number,
+    hSeg: number
+  ) => {
+    const p = toW(u, v);
+    b.addSphere(mat, p[0], y, p[1], radius, wSeg, hSeg);
+  };
+
   const floorY = 0.045;
   const ceilY = shopTop - 0.16;
 
   // 1. Interior checkerboard marble / golden timber floor & warm illuminated ceiling slab
   b.addBox('interiorFloor', x0, 0.008, z0, x1, floorY, z1, style === 'style-a' ? 1.45 : 1.6);
-  b.addBox('interiorCeiling', x0, ceilY, z0, x1, ceilY + 0.12, z1, 2.0);
+  if (!omitCeiling) {
+    b.addBox('interiorCeiling', x0, ceilY, z0, x1, ceilY + 0.12, z1, 2.0);
 
-  if (w >= 2.2 && d >= 2.2) {
-    const cx = (x0 + x1) * 0.5;
-    const cz = (z0 + z1) * 0.5;
-    const coveW = Math.min(w - 1.0, 5.2);
-    b.addBox('warmGlow', cx - coveW * 0.5, ceilY - 0.025, cz - 0.14, cx + coveW * 0.5, ceilY - 0.004, cz + 0.14, 1.0);
+    if (roomW >= 2.2 && roomD >= 2.2) {
+      const coveW = Math.min(roomW - 1.0, 5.2);
+      addLocalBox('warmGlow', -coveW * 0.5, ceilY - 0.025, -0.14, coveW * 0.5, ceilY - 0.004, 0.14, 1.0);
+    }
   }
 
-  // 2. Central / rear Walnut & Marble Espresso Bar Counter + Back-Bar Shelving
-  const cx = (x0 + x1) * 0.5;
-  const barZ = z0 + Math.max(1.15, d * 0.34);
-  const barW = Math.min(w - 1.35, 4.4);
+  // 2. Central / rear Walnut & Marble Espresso Bar Counter + Back-Bar Shelving (oriented to frontDir)
+  const vMin = -roomD * 0.5;
+  const vMax = roomD * 0.5;
+  const barV = vMin + Math.max(1.15, roomD * 0.34);
+  const barW = Math.min(roomW - 1.35, 4.4);
   let interiorTables = 0;
 
-  if (barW >= 1.5 && d >= 2.6) {
-    const bx0 = cx - barW * 0.5;
-    const bx1 = cx + barW * 0.5;
-    const barFrontZ = barZ + 0.36;
-    const barBackZ = barZ - 0.36;
+  if (barW >= 1.5 && roomD >= 2.6) {
+    const bu0 = -barW * 0.5;
+    const bu1 = barW * 0.5;
+    const barFrontV = barV + 0.36;
+    const barBackV = barV - 0.36;
 
-    b.addBox('counterWood', bx0, floorY, barBackZ, bx1, floorY + 0.98, barFrontZ, 1.2);
+    addLocalBox('counterWood', bu0, floorY, barBackV, bu1, floorY + 0.98, barFrontV, 1.2);
     const slats = Math.floor(barW / 0.18);
     for (let s = 1; s < slats; s++) {
-      const sx = bx0 + (barW * s) / slats;
-      b.addBox('accentWood', sx - 0.02, floorY + 0.10, barFrontZ, sx + 0.02, floorY + 0.94, barFrontZ + 0.026, 0.6);
+      const su = bu0 + (barW * s) / slats;
+      addLocalBox('accentWood', su - 0.02, floorY + 0.10, barFrontV, su + 0.02, floorY + 0.94, barFrontV + 0.026, 0.6);
     }
-    b.addBox('warmGlow', bx0 + 0.08, floorY + 0.94, barFrontZ + 0.008, bx1 - 0.08, floorY + 0.975, barFrontZ + 0.042, 0.6);
-    b.addOrientedCylinder('brass', [bx0 + 0.1, floorY + 0.20, barFrontZ + 0.16], [bx1 - 0.1, floorY + 0.20, barFrontZ + 0.16], 0.018, 0.018, 8);
+    addLocalBox('warmGlow', bu0 + 0.08, floorY + 0.94, barFrontV + 0.008, bu1 - 0.08, floorY + 0.975, barFrontV + 0.042, 0.6);
+    const railA = toW(bu0 + 0.1, barFrontV + 0.16);
+    const railB = toW(bu1 - 0.1, barFrontV + 0.16);
+    b.addOrientedCylinder('brass', [railA[0], floorY + 0.20, railA[1]], [railB[0], floorY + 0.20, railB[1]], 0.018, 0.018, 8);
 
-    b.addBeveledBox('counterTop', bx0 - 0.06, floorY + 0.98, barBackZ - 0.04, bx1 + 0.06, floorY + 1.045, barFrontZ + 0.09, 0.014, 1.2);
+    addLocalBeveledBox('counterTop', bu0 - 0.06, floorY + 0.98, barBackV - 0.04, bu1 + 0.06, floorY + 1.045, barFrontV + 0.09, 0.014, 1.2);
 
     const ctY = floorY + 1.045;
-    const emX = bx0 + barW * 0.30;
-    const emZ = barZ;
-    b.addBeveledBox('steel', emX - 0.34, ctY, emZ - 0.22, emX + 0.34, ctY + 0.44, emZ + 0.20, 0.018, 0.8);
-    b.addBox('brass', emX - 0.35, ctY + 0.36, emZ - 0.23, emX + 0.35, ctY + 0.41, emZ + 0.21, 0.6);
-    b.addBox('iron', emX - 0.30, ctY, emZ + 0.20, emX + 0.30, ctY + 0.06, emZ + 0.32, 0.5);
-    b.addCylinder('steel', emX - 0.14, ctY + 0.22, ctY + 0.34, emZ + 0.24, 0.045, 0.045, 10);
-    b.addCylinder('steel', emX + 0.14, ctY + 0.22, ctY + 0.34, emZ + 0.24, 0.045, 0.045, 10);
+    const emU = bu0 + barW * 0.30;
+    const emV = barV;
+    addLocalBeveledBox('steel', emU - 0.34, ctY, emV - 0.22, emU + 0.34, ctY + 0.44, emV + 0.20, 0.018, 0.8);
+    addLocalBox('brass', emU - 0.35, ctY + 0.36, emV - 0.23, emU + 0.35, ctY + 0.41, emV + 0.21, 0.6);
+    addLocalBox('iron', emU - 0.30, ctY, emV + 0.20, emU + 0.30, ctY + 0.06, emV + 0.32, 0.5);
+    addLocalCylinder('steel', emU - 0.14, ctY + 0.22, ctY + 0.34, emV + 0.24, 0.045, 0.045, 10);
+    addLocalCylinder('steel', emU + 0.14, ctY + 0.22, ctY + 0.34, emV + 0.24, 0.045, 0.045, 10);
     for (let c = 0; c < 4; c++) {
-      b.addCylinder('porcelain', emX - 0.20 + c * 0.13, ctY + 0.44, ctY + 0.51, emZ, 0.032, 0.038, 10);
+      addLocalCylinder('porcelain', emU - 0.20 + c * 0.13, ctY + 0.44, ctY + 0.51, emV, 0.032, 0.038, 10);
     }
 
     if (barW >= 2.2) {
-      const pcX = bx0 + barW * 0.72;
-      b.addBox('brass', pcX - 0.42, ctY, emZ - 0.22, pcX + 0.42, ctY + 0.04, emZ + 0.24, 0.6);
-      b.addBox('porcelain', pcX - 0.36, ctY + 0.04, emZ - 0.16, pcX + 0.36, ctY + 0.07, emZ + 0.18, 0.6);
+      const pcU = bu0 + barW * 0.72;
+      addLocalBox('brass', pcU - 0.42, ctY, emV - 0.22, pcU + 0.42, ctY + 0.04, emV + 0.24, 0.6);
+      addLocalBox('porcelain', pcU - 0.36, ctY + 0.04, emV - 0.16, pcU + 0.36, ctY + 0.07, emV + 0.18, 0.6);
       for (let p = 0; p < 4; p++) {
-        b.addSphere('pastryGold', pcX - 0.24 + p * 0.16, ctY + 0.11, emZ + 0.04, 0.052, 9, 7);
-        b.addSphere('pastryGold', pcX - 0.22 + p * 0.15, ctY + 0.105, emZ - 0.08, 0.046, 9, 7);
+        addLocalSphere('pastryGold', pcU - 0.24 + p * 0.16, ctY + 0.11, emV + 0.04, 0.052, 9, 7);
+        addLocalSphere('pastryGold', pcU - 0.22 + p * 0.15, ctY + 0.105, emV - 0.08, 0.046, 9, 7);
       }
-      b.addBox('brass', pcX - 0.42, ctY + 0.04, emZ + 0.21, pcX - 0.39, ctY + 0.40, emZ + 0.24, 0.4);
-      b.addBox('brass', pcX + 0.39, ctY + 0.04, emZ + 0.21, pcX + 0.42, ctY + 0.40, emZ + 0.24, 0.4);
-      b.addBox('warmGlow', pcX - 0.38, ctY + 0.36, emZ - 0.12, pcX + 0.38, ctY + 0.39, emZ + 0.16, 0.5);
+      addLocalBox('brass', pcU - 0.42, ctY + 0.04, emV + 0.21, pcU - 0.39, ctY + 0.40, emV + 0.24, 0.4);
+      addLocalBox('brass', pcU + 0.39, ctY + 0.04, emV + 0.21, pcU + 0.42, ctY + 0.40, emV + 0.24, 0.4);
+      addLocalBox('warmGlow', pcU - 0.38, ctY + 0.36, emV - 0.12, pcU + 0.38, ctY + 0.39, emV + 0.16, 0.5);
     }
 
-    const shelfZ = barBackZ - 0.62;
-    if (shelfZ > z0 + 0.26) {
+    const shelfV = barBackV - 0.62;
+    if (shelfV > vMin + 0.26) {
       const shW = barW * 0.92;
-      const sx0 = cx - shW * 0.5;
-      const sx1 = cx + shW * 0.5;
-      b.addBox('interiorWall', sx0, floorY, shelfZ - 0.16, sx1, floorY + 2.52, shelfZ - 0.08, 1.5);
+      const su0 = -shW * 0.5;
+      const su1 = shW * 0.5;
+      addLocalBox('interiorWall', su0, floorY, shelfV - 0.16, su1, floorY + 2.52, shelfV - 0.08, 1.5);
       const uprights = Math.max(3, Math.round(shW / 1.1) + 1);
       for (let u = 0; u < uprights; u++) {
-        const ux = sx0 + (shW * u) / (uprights - 1);
-        b.addBox('counterWood', ux - 0.03, floorY, shelfZ - 0.08, ux + 0.03, floorY + 2.48, shelfZ + 0.20, 0.8);
+        const uu = su0 + (shW * u) / (uprights - 1);
+        addLocalBox('counterWood', uu - 0.03, floorY, shelfV - 0.08, uu + 0.03, floorY + 2.48, shelfV + 0.20, 0.8);
       }
       for (const shY of [floorY + 1.12, floorY + 1.62, floorY + 2.12]) {
-        b.addBox('counterWood', sx0, shY, shelfZ - 0.08, sx1, shY + 0.045, shelfZ + 0.22, 0.9);
-        b.addBox('warmGlow', sx0 + 0.08, shY + 0.045, shelfZ - 0.075, sx1 - 0.08, shY + 0.095, shelfZ - 0.04, 0.6);
+        addLocalBox('counterWood', su0, shY, shelfV - 0.08, su1, shY + 0.045, shelfV + 0.22, 0.9);
+        addLocalBox('warmGlow', su0 + 0.08, shY + 0.045, shelfV - 0.075, su1 - 0.08, shY + 0.095, shelfV - 0.04, 0.6);
 
         const items = Math.max(4, Math.floor(shW / 0.32));
         for (let k = 0; k < items; k++) {
-          const ix = sx0 + 0.18 + ((shW - 0.36) * k) / Math.max(1, items - 1);
+          const iu = su0 + 0.18 + ((shW - 0.36) * k) / Math.max(1, items - 1);
           const pick = (k + Math.round(shY * 3)) % 3;
           if (pick === 0) {
-            b.addCylinder('bottleAmber', ix, shY + 0.045, shY + 0.32, shelfZ + 0.06, 0.042, 0.028, 8);
+            addLocalCylinder('bottleAmber', iu, shY + 0.045, shY + 0.32, shelfV + 0.06, 0.042, 0.028, 8);
           } else if (pick === 1) {
-            b.addCylinder('bottleGreen', ix, shY + 0.045, shY + 0.30, shelfZ + 0.06, 0.04, 0.025, 8);
+            addLocalCylinder('bottleGreen', iu, shY + 0.045, shY + 0.30, shelfV + 0.06, 0.04, 0.025, 8);
           } else {
-            b.addCylinder('porcelain', ix, shY + 0.045, shY + 0.19, shelfZ + 0.06, 0.055, 0.055, 8);
+            addLocalCylinder('porcelain', iu, shY + 0.045, shY + 0.19, shelfV + 0.06, 0.055, 0.055, 8);
           }
         }
       }
     }
 
-    const pendCount = Math.max(2, Math.min(4, Math.round(barW / 1.1)));
-    const pendY = Math.min(ceilY - 0.72, 2.38);
-    for (let p = 0; p < pendCount; p++) {
-      const px = bx0 + 0.45 + ((barW - 0.9) * p) / Math.max(1, pendCount - 1);
-      b.addCylinder('brass', px, pendY + 0.16, ceilY, barZ + 0.08, 0.01, 0.01, 6);
-      b.addCylinder('brass', px, pendY, pendY + 0.17, barZ + 0.08, 0.16, 0.04, 14);
-      b.addSphere('warmGlow', px, pendY - 0.015, barZ + 0.08, 0.065, 10, 8);
+    if (!omitCeiling) {
+      const pendCount = Math.max(2, Math.min(4, Math.round(barW / 1.1)));
+      const pendY = Math.min(ceilY - 0.72, 2.38);
+      for (let p = 0; p < pendCount; p++) {
+        const pu = bu0 + 0.45 + ((barW - 0.9) * p) / Math.max(1, pendCount - 1);
+        addLocalCylinder('brass', pu, pendY + 0.16, ceilY, barV + 0.08, 0.01, 0.01, 6);
+        addLocalCylinder('brass', pu, pendY, pendY + 0.17, barV + 0.08, 0.16, 0.04, 14);
+        addLocalSphere('warmGlow', pu, pendY - 0.015, barV + 0.08, 0.065, 10, 8);
+      }
     }
 
     if (dynamicLights.filter((l) => l.kind === 'interior').length < 3) {
       const iLight = new THREE.PointLight('#ffc476', 0.4, 10.5, 1.7);
-      iLight.position.set(cx, Math.min(ceilY - 0.45, 2.55), Math.min(z1 - 0.65, barFrontZ + 0.75));
+      const lPos = toW(0, Math.min(vMax - 0.65, barFrontV + 0.75));
+      iLight.position.set(lPos[0], Math.min(ceilY - 0.45, 2.55), lPos[1]);
       dynamicLights.push({ light: iLight, kind: 'interior' });
     }
   }
 
-  const frontZoneZ = (barZ + 0.5 + z1 - 0.55) * 0.5;
-  if (z1 - barZ >= 1.95 && w >= 2.8) {
-    const tCount = Math.max(1, Math.min(3, Math.floor((w - 1.2) / 2.2)));
+  const frontZoneV = (barV + 0.5 + vMax - 0.55) * 0.5;
+  if (vMax - barV >= 1.95 && roomW >= 2.8) {
+    const tCount = Math.max(1, Math.min(3, Math.floor((roomW - 1.2) / 2.2)));
     for (let t = 0; t < tCount; t++) {
-      const tx = x0 + 1.05 + ((w - 2.1) * t) / Math.max(1, tCount - 1);
-      addBistroTableSet(b, tx, floorY, frontZoneZ, 0.15 * (t % 2 === 0 ? 1 : -1), style, w > 3.6);
+      const tu = -roomW * 0.5 + 1.05 + ((roomW - 2.1) * t) / Math.max(1, tCount - 1);
+      const tp = toW(tu, frontZoneV);
+      addBistroTableSet(
+        b,
+        tp[0],
+        floorY,
+        tp[1],
+        bistroFacingBase + 0.15 * (t % 2 === 0 ? 1 : -1),
+        style,
+        roomW > 3.6
+      );
       interiorTables++;
     }
   }
@@ -1707,7 +1876,7 @@ function computeExposedRoofEdgeSpans(
  * - SoHo (style-b): NYC brick parapet + cast-iron coping + industrial skylight on primary roof!
  * - Tokyo (style-c): crisp architectural metal fascia + slatted cedar screen + stainless coffee roaster exhaust flue!
  */
-function buildRoofPatch(
+export function buildRoofPatch(
   b: MaterialGeometryBatcher<ShopMatKey>,
   patch: MergedExteriorPatch,
   allBoxes: MassingBox[],
@@ -1949,7 +2118,7 @@ function buildRoofPatch(
  * Builds underside soffits on cantilevered overhangs (e.g., Corner Bistro covered arcade!)
  * plus grounded fluted cast-iron colonnade columns with stone plinths & capitals.
  */
-function buildSoffitPatch(
+export function buildSoffitPatch(
   b: MaterialGeometryBatcher<ShopMatKey>,
   patch: MergedExteriorPatch,
   allBoxes: MassingBox[],
@@ -2287,6 +2456,7 @@ export function generateShopfrontScene(
     transparentKeys: ['vitrineGlass', 'upperGlass'],
     nonShadowKeys: ['street', 'crosswalk', 'warmGlow', 'lampGlobe', 'upperRoomWarm', 'upperRoomDim', 'curtain'],
   });
+  group.name = 'lot_main';
 
   const foliageGroup = foliage.buildGroup(materials.barkMat, materials.foliageMat);
   group.add(foliageGroup);
@@ -2296,6 +2466,9 @@ export function generateShopfrontScene(
   }
 
   const stories = Math.max(1, 1 + Math.round(Math.max(0, bounds.maxY - GROUND_STORY_H) / UPPER_STORY_H));
+  group.userData.isCut = false;
+  group.userData.topStoryCeilingY =
+    stories === 1 ? GROUND_STORY_H : GROUND_STORY_H + (stories - 1) * UPPER_STORY_H;
   const sceneBounds = new THREE.Box3(
     new THREE.Vector3(swMinX, -0.15, swMinZ),
     new THREE.Vector3(swMaxX, bounds.maxY + 1.5, swMaxZ)

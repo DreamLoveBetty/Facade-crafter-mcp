@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "boxes": [
+    {
+      "id": "mall_avenue",
+      "min": [
+        -34,
+        0,
+        15
+      ],
+      "max": [
+        34,
+        0.14,
+        24
+      ],
+      "lotId": "mall-road",
+      "kind": "road"
+    },
+    {
+      "id": "mall_forecourt",
+      "min": [
+        -32,
+        0,
+        10
+      ],
+      "max": [
+        32,
+        0.14,
+        15
+      ],
+      "lotId": "mall-plaza",
+      "style": "style-a",
+      "kind": "plaza"
+    },
+    {
+      "id": "mall_block",
+      "min": [
+        -20,
+        0,
+        -14
+      ],
+      "max": [
+        20,
+        14,
+        10
+      ],
+      "lotId": "galleria",
+      "style": "style-a",
+      "kind": "mall",
+      "signText": "GALLERIA PARIS · 巴黎百货",
+      "signSubtitle": "ATRIUM SHOPPING CENTER & GRAND COURT"
+    },
+    {
+      "id": "mall_atrium",
+      "min": [
+        -7,
+        0,
+        -6
+      ],
+      "max": [
+        7,
+        14,
+        4
+      ],
+      "lotId": "galleria",
+      "kind": "atrium_void"
+    },
+    {
+      "id": "west_annex",
+      "min": [
+        -32,
+        0,
+        -10
+      ],
+      "max": [
+        -22,
+        10.6,
+        8
+      ],
+      "lotId": "annex-west",
+      "style": "style-b",
+      "signText": "SOHO EDIT · 买手店",
+      "interiorType": "boutique"
+    },
+    {
+      "id": "east_annex",
+      "min": [
+        22,
+        0,
+        -10
+      ],
+      "max": [
+        32,
+        10.6,
+        8
+      ],
+      "lotId": "annex-east",
+      "style": "style-c",
+      "signText": "GINZA BOOKS · 银座书屋",
+      "interiorType": "bookstore"
+    }
+  ],
+  "subdivisions": [],
+  "style": "style-a",
+  "lighting": "mood-b",
+  "customLook": {
+    "keyElevation": 24,
+    "saturation": 1.15,
+    "interiorLightIntensity": 3.2
+  },
+  "terrace": true,
+  "awnings": true,
+  "postFX": true,
+  "sliceY": 3.8,
+  "camera": {
+    "pos": [
+      28,
+      26,
+      32
+    ],
+    "target": [
+      0,
+      2.5,
+      0
+    ],
+    "fov": 34
+  }
+}

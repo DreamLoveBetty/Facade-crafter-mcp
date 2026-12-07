@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "boxes": [
+    {
+      "id": "metro_road",
+      "min": [
+        -36,
+        0,
+        15
+      ],
+      "max": [
+        36,
+        0.14,
+        24
+      ],
+      "lotId": "metro-road",
+      "kind": "road"
+    },
+    {
+      "id": "metro_plaza",
+      "min": [
+        -34,
+        0,
+        10
+      ],
+      "max": [
+        34,
+        0.14,
+        15
+      ],
+      "lotId": "metro-plaza",
+      "style": "style-d",
+      "kind": "plaza"
+    },
+    {
+      "id": "metro_galleria",
+      "min": [
+        -21,
+        0,
+        -14
+      ],
+      "max": [
+        21,
+        14,
+        10
+      ],
+      "lotId": "skyline-mall",
+      "style": "style-d",
+      "kind": "mall",
+      "signText": "SKYLINE GALLERIA · 云端广场",
+      "signSubtitle": "FLAGSHIP ATRIUM · SKYBRIDGE & PANORAMIC COURT"
+    },
+    {
+      "id": "metro_atrium",
+      "min": [
+        -7.5,
+        0,
+        -6
+      ],
+      "max": [
+        7.5,
+        14,
+        4
+      ],
+      "lotId": "skyline-mall",
+      "kind": "atrium_void"
+    },
+    {
+      "id": "bund_pavilion",
+      "min": [
+        -34,
+        0,
+        -10
+      ],
+      "max": [
+        -23,
+        10.6,
+        8
+      ],
+      "lotId": "bund-east",
+      "style": "style-e",
+      "signText": "外滩茶馆 · SHANGHAI",
+      "signSubtitle": "HERITAGE BUND ARCADE · EST. 1928",
+      "interiorType": "cafe"
+    },
+    {
+      "id": "neon_arcade",
+      "min": [
+        23,
+        0,
+        -10
+      ],
+      "max": [
+        34,
+        10.6,
+        8
+      ],
+      "lotId": "cyber-west",
+      "style": "style-f",
+      "signText": "CYBER ARCADE · 电玩夜市",
+      "signSubtitle": "MIDNIGHT FOOD HALL & GAME DISTRICT",
+      "interiorType": "food_court"
+    }
+  ],
+  "subdivisions": [],
+  "style": "style-d",
+  "lighting": "mood-c",
+  "customLook": {
+    "keyElevation": 24,
+    "saturation": 1.15,
+    "interiorLightIntensity": 3.2
+  },
+  "terrace": true,
+  "awnings": true,
+  "postFX": true,
+  "sliceY": null,
+  "camera": {
+    "pos": [
+      -0.247,
+      1.822,
+      11.579
+    ],
+    "target": [
+      0,
+      2.503,
+      -0.979
+    ],
+    "fov": 47.97
+  },
+  "walkthrough": {
+    "name": "Metro Plaza to Atrium Dive",
+    "speedMps": 4.5,
+    "eyeHeight": 1.65,
+    "fov": 44,
+    "closed": false,
+    "lookAheadMeters": 4.5,
+    "curveType": "centripetal",
+    "waypoints": [
+      {
+        "id": "wp_1",
+        "pos": [
+          -8,
+          3.2,
+          22
+        ],
+        "lookAt": [
+          0,
+          3,
+          2
+        ],
+        "speedMps": 5,
+        "sliceY": null
+      },
+      {
+        "id": "wp_2",
+        "pos": [
+          0,
+          1.8,
+          11
+        ],
+        "lookAt": [
+          0,
+          2.5,
+          -1
+        ],
+        "speedMps": 2.5,
+        "pauseSeconds": 0.4,
+        "fov": 48,
+        "sliceY": 7.2
+      },
+      {
+        "id": "wp_3",
+        "pos": [
+          1.5,
+          2.4,
+          -1
+        ],
+        "lookAt": [
+          5,
+          4.5,
+          -2
+        ],
+        "speedMps": 3.5,
+        "fov": 50
+      }
+    ]
+  }
+}

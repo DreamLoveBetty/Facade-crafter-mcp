@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "boxes": [
+    {
+      "id": "west_row_a",
+      "min": [
+        -17.5,
+        0,
+        -4.5
+      ],
+      "max": [
+        -11.5,
+        14,
+        3.5
+      ]
+    },
+    {
+      "id": "west_row_b_base",
+      "min": [
+        -11.5,
+        0,
+        -4.5
+      ],
+      "max": [
+        -5.5,
+        10.6,
+        2.5
+      ]
+    },
+    {
+      "id": "west_row_b_penthouse",
+      "min": [
+        -11,
+        10.6,
+        -4.5
+      ],
+      "max": [
+        -6,
+        14,
+        0.8
+      ]
+    },
+    {
+      "id": "center_cafe_ground",
+      "min": [
+        -5.5,
+        0,
+        -4.5
+      ],
+      "max": [
+        5.5,
+        3.8,
+        3.5
+      ]
+    },
+    {
+      "id": "center_cafe_upper",
+      "min": [
+        -4.5,
+        3.8,
+        -4.5
+      ],
+      "max": [
+        4.5,
+        7.2,
+        0.8
+      ]
+    },
+    {
+      "id": "east_bookstore_main",
+      "min": [
+        5.5,
+        0,
+        -4.5
+      ],
+      "max": [
+        13.5,
+        10.6,
+        3.5
+      ]
+    },
+    {
+      "id": "east_corner_pavilion",
+      "min": [
+        13.5,
+        0,
+        -4.5
+      ],
+      "max": [
+        17.5,
+        3.8,
+        2
+      ]
+    },
+    {
+      "id": "east_corner_upper",
+      "min": [
+        13.5,
+        3.8,
+        -4.5
+      ],
+      "max": [
+        16.8,
+        7.2,
+        1
+      ]
+    }
+  ],
+  "subdivisions": [],
+  "style": "style-a",
+  "lighting": "mood-b",
+  "customLook": {},
+  "terrace": true,
+  "awnings": true,
+  "postFX": true,
+  "camera": {
+    "pos": [
+      39.071,
+      23.069,
+      47.588
+    ],
+    "target": [
+      0,
+      7.04,
+      -0.5
+    ],
+    "fov": 46
+  }
+}

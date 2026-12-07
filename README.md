@@ -6,6 +6,8 @@ Sketch a building as simple boxes on the left, and see it turned into a fully de
 
 **Repository:** [github.com/achrefelouafi/Facade-crafter-threejs](https://github.com/achrefelouafi/Facade-crafter-threejs)
 
+> **MCP Workbench (Plan C)**: See [WORKBENCH.md](WORKBENCH.md) for declarative JSON massing, Vite HTTP/WS Bridge, MCP Server (`facade-crafter`), multi-angle screenshot self-check, and `.glb` export.
+
 ![Facade Crafter — Paris Café preset](docs/screenshots/paris-cafe.png)
 
 ## Features

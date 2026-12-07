@@ -889,6 +889,7 @@ export class BotanicalFoliageBatcher {
 
   public buildGroup(barkMat: THREE.Material, foliageMat: THREE.Material): THREE.Group {
     const group = new THREE.Group();
+    group.name = 'Foliage';
     if (this.barkIdx.length > 0) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(this.barkPos, 3));
@@ -898,6 +899,7 @@ export class BotanicalFoliageBatcher {
       geo.setAttribute('uv1', uvAttr);
       geo.setIndex(this.barkIdx);
       const m = new THREE.Mesh(geo, barkMat);
+      m.name = 'Foliage_Bark';
       m.castShadow = true;
       m.receiveShadow = true;
       group.add(m);
@@ -910,6 +912,7 @@ export class BotanicalFoliageBatcher {
       geo.setAttribute('color', new THREE.Float32BufferAttribute(this.leafCol, 3));
       geo.setIndex(this.leafIdx);
       const m = new THREE.Mesh(geo, foliageMat);
+      m.name = 'Foliage_Leaves';
       m.castShadow = true;
       m.receiveShadow = true;
       group.add(m);

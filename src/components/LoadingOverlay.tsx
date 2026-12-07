@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Boxes, Check, Loader2 } from 'lucide-react';
 import { StudioLoadSnapshot } from '../viewports/WebGPUStudioViewport';
+import { useI18n } from '../i18n';
 
 interface LoadingOverlayProps {
   title: string;
@@ -34,6 +35,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
     gpuFrac * 15 + texFrac * 50 + hdriFrac * 30 + warmupFrac * 5
   );
 
+  const { t } = useI18n();
   const [fading, setFading] = useState(false);
   const [unmounted, setUnmounted] = useState(false);
 
@@ -50,21 +52,21 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
   if (unmounted) return null;
 
   const statusLabel = allReady
-    ? 'Ready'
+    ? t('load.ready')
     : !gpuDone
-    ? 'Initializing 3D engine'
+    ? t('load.init')
     : !texturesDone
-    ? `Loading materials (${snapshot.texturesLoaded}/${snapshot.texturesTotal})`
+    ? t('load.materialsCount', { loaded: snapshot.texturesLoaded, total: snapshot.texturesTotal })
     : !hdrisDone
-    ? `Loading lighting (${snapshot.hdrisLoaded}/${snapshot.hdrisTotal})`
-    : 'Preparing studio';
+    ? t('load.lightingCount', { loaded: snapshot.hdrisLoaded, total: snapshot.hdrisTotal })
+    : t('load.preparing');
 
   return (
     <div
       className={`loader-overlay ${fading ? 'fading' : ''}`}
       role="status"
       aria-live="polite"
-      aria-label={`Loading ${title} assets`}
+      aria-label={t('load.ariaLabel', { title })}
     >
       <div className="loader-card">
         <div className="loader-header">
@@ -92,7 +94,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
             <span className="loader-step-icon">
               {gpuDone ? <Check size={11} strokeWidth={2.2} /> : <Loader2 size={11} className="spin" />}
             </span>
-            <span className="loader-step-label">{snapshot.gpuBackend ?? 'Engine'}</span>
+            <span className="loader-step-label">{snapshot.gpuBackend ?? t('load.engine')}</span>
           </div>
 
           <div className={`loader-step ${texturesDone ? 'done' : gpuDone ? 'active' : ''}`}>
@@ -100,7 +102,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
               {texturesDone ? <Check size={11} strokeWidth={2.2} /> : <Loader2 size={11} className="spin" />}
             </span>
             <span className="loader-step-label">
-              Materials {snapshot.texturesLoaded}/{snapshot.texturesTotal}
+              {t('load.materialsStep', { loaded: snapshot.texturesLoaded, total: snapshot.texturesTotal })}
             </span>
           </div>
 
@@ -109,7 +111,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
               {hdrisDone ? <Check size={11} strokeWidth={2.2} /> : <Loader2 size={11} className="spin" />}
             </span>
             <span className="loader-step-label">
-              Lighting {snapshot.hdrisLoaded}/{snapshot.hdrisTotal}
+              {t('load.lightingStep', { loaded: snapshot.hdrisLoaded, total: snapshot.hdrisTotal })}
             </span>
           </div>
         </div>

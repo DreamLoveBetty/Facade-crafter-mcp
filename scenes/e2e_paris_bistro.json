@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "boxes": [
+    {
+      "id": "main_bistro",
+      "min": [
+        -5.5,
+        0,
+        -4
+      ],
+      "max": [
+        2.5,
+        7.2,
+        3.5
+      ]
+    },
+    {
+      "id": "corner_wing",
+      "min": [
+        2.5,
+        0,
+        -4
+      ],
+      "max": [
+        6,
+        3.8,
+        2
+      ]
+    },
+    {
+      "id": "roof_studio",
+      "min": [
+        -5,
+        7.2,
+        -4
+      ],
+      "max": [
+        2,
+        10.6,
+        1.5
+      ]
+    },
+    {
+      "id": "east_annex",
+      "min": [
+        6,
+        0,
+        -4
+      ],
+      "max": [
+        8.5,
+        3.8,
+        0.5
+      ]
+    }
+  ],
+  "subdivisions": [],
+  "style": "style-a",
+  "lighting": "mood-b",
+  "customLook": {
+    "keyElevation": 24,
+    "saturation": 1.15,
+    "interiorLightIntensity": 3.2
+  },
+  "terrace": true,
+  "awnings": true,
+  "postFX": true,
+  "camera": {
+    "pos": [
+      22.541,
+      14.689,
+      27.185
+    ],
+    "target": [
+      0.25,
+      5.544,
+      -0.25
+    ],
+    "fov": 32
+  }
+}

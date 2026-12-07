@@ -20,7 +20,8 @@
 
   position: fixed;
   right: 14px;
-  bottom: 66px; /* cleanly above the bottom PBR controls bar */
+  top: 94px;
+  bottom: auto;
   z-index: 25;
   width: 276px;
   max-width: calc(100vw - 28px);

@@ -4,6 +4,7 @@ import {
   ACGTextureManager,
   createCanvasTexture,
   createFresnelGlass,
+  createWaterNodeMaterial,
   TextureLoadProgress,
 } from '../building/pbrHelpers';
 import { createBotanicalLeafSprigTextures, FoliageTextureMaps } from '../building/geometryBatcher';
@@ -48,7 +49,9 @@ export type ShopMatKey =
   | 'mansardZinc'
   | 'curtain'
   | 'noren'
-  | 'flowerRed';
+  | 'flowerRed'
+  | 'sectionCut'
+  | 'water';
 
 function createParisianLimestoneTextures(): {
   map: THREE.CanvasTexture;
@@ -323,58 +326,130 @@ function drawStripedAwningCanvas(
   }
 }
 
+const SIGN_CJK_FONT_STACK =
+  '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", Georgia, sans-serif';
+
+function fitCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  startPx: number,
+  minPx: number,
+  fontWeight: string,
+  fontFamily: string
+): void {
+  let px = startPx;
+  while (px > minPx) {
+    ctx.font = `${fontWeight} ${px}px ${fontFamily}`;
+    if (ctx.measureText(text).width <= maxWidth) return;
+    px -= 4;
+  }
+  ctx.font = `${fontWeight} ${minPx}px ${fontFamily}`;
+}
+
 function drawFasciaSignCanvas(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  style: StyleKey
+  style: StyleKey,
+  customTitle?: string,
+  customSub?: string
 ): void {
   const palette =
     style === 'style-a'
       ? {
           bg: '#1c382f',
+          bg2: '#13241e',
           border: '#dfc185',
           title: '#f7efd8',
           sub: '#d7be88',
           mainText: 'CAFÉ  ·  BOULANGERIE',
           subText: 'PATISSERIE ARTISANALE   ·   MAISON FONDÉE 1924',
-          font: 'Georgia, "Times New Roman", serif',
+          font: `Georgia, "Times New Roman", ${SIGN_CJK_FONT_STACK}`,
+          neon: false,
         }
       : style === 'style-b'
         ? {
             bg: '#23262d',
+            bg2: '#15171c',
             border: '#df9d66',
             title: '#f6efe4',
             sub: '#d49a6a',
             mainText: 'MERCER  ·  ESPRESSO',
             subText: 'BAKERY  &  ROASTERY   ·   SOHO NEW YORK',
-            font: '"Trebuchet MS", "Segoe UI", sans-serif',
+            font: `"Trebuchet MS", ${SIGN_CJK_FONT_STACK}`,
+            neon: false,
           }
-        : {
-            bg: '#223047',
-            border: '#e4cf9c',
-            title: '#f8f2e4',
-            sub: '#d9c492',
-            mainText: 'KISSA  ·  ROASTERY',
-            subText: '喫茶  ·  珈琲焙煎所   ·   TOKYO SPECIALTY COFFEE',
-            font: 'Georgia, "Yu Mincho", serif',
-          };
+        : style === 'style-c'
+          ? {
+              bg: '#223047',
+              bg2: '#141c2c',
+              border: '#e4cf9c',
+              title: '#f8f2e4',
+              sub: '#d9c492',
+              mainText: 'KISSA  ·  ROASTERY',
+              subText: '喫茶  ·  珈琲焙煎所   ·   TOKYO SPECIALTY COFFEE',
+              font: `Georgia, "Yu Mincho", ${SIGN_CJK_FONT_STACK}`,
+              neon: false,
+            }
+          : style === 'style-d'
+            ? {
+                bg: '#1d2430',
+                bg2: '#0f141d',
+                border: '#cbd5e1',
+                title: '#f8fafc',
+                sub: '#94a3b8',
+                mainText: 'ATELIER  ·  GALLERIA',
+                subText: 'CONTEMPORARY PAVILION   ·   DESIGN & CONCEPT STORE',
+                font: SIGN_CJK_FONT_STACK,
+                neon: false,
+              }
+            : style === 'style-e'
+              ? {
+                  bg: '#4b1414',
+                  bg2: '#290a0a',
+                  border: '#ebd094',
+                  title: '#fdf3dc',
+                  sub: '#e3be74',
+                  mainText: '外滩洋行  ·  SHANGHAI',
+                  subText: 'HERITAGE BUND ARCADE   ·   SINCE 1928',
+                  font: SIGN_CJK_FONT_STACK,
+                  neon: false,
+                }
+              : {
+                  bg: '#0f0b24',
+                  bg2: '#1b103a',
+                  border: '#22d3ee',
+                  title: '#67e8f9',
+                  sub: '#f472b6',
+                  mainText: 'CYBER ARCADE  ·  电玩夜市',
+                  subText: 'NEON DISTRICT   ·   OPEN 24 HOURS',
+                  font: SIGN_CJK_FONT_STACK,
+                  neon: true,
+                };
 
-  // Subtle gradient lacquered signboard
+  const titleText = customTitle?.trim() || palette.mainText;
+  const subText = customSub?.trim() || (customTitle ? `${palette.subText}` : palette.subText);
+
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, palette.bg);
-  g.addColorStop(1, '#141c1a');
+  g.addColorStop(1, palette.bg2);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 
-  // Double gold architectural frame border
+  ctx.save();
+  if (palette.neon) {
+    ctx.shadowColor = '#06b6d4';
+    ctx.shadowBlur = 14;
+  }
   ctx.strokeStyle = palette.border;
   ctx.lineWidth = 6;
   ctx.strokeRect(16, 14, w - 32, h - 28);
+  ctx.strokeStyle = palette.neon ? '#ec4899' : palette.border;
   ctx.lineWidth = 2;
   ctx.strokeRect(26, 24, w - 52, h - 48);
+  ctx.restore();
 
-  // Corner brass rosettes
   const corners = [
     [36, 34],
     [w - 36, 34],
@@ -388,24 +463,33 @@ function drawFasciaSignCanvas(
     ctx.fill();
   }
 
-  // Main gilded signage lettering
+  ctx.save();
+  if (palette.neon) {
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = 18;
+  }
   ctx.fillStyle = palette.title;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 66px ${palette.font}`;
-  ctx.fillText(palette.mainText, w * 0.5, h * 0.44);
+  fitCanvasText(ctx, titleText, w - 96, 62, 32, '700', palette.font);
+  ctx.fillText(titleText, w * 0.5, h * 0.43);
 
-  // Subtitle
+  if (palette.neon) {
+    ctx.shadowColor = '#ec4899';
+    ctx.shadowBlur = 10;
+  }
   ctx.fillStyle = palette.sub;
-  ctx.font = `600 22px "Segoe UI", sans-serif`;
-  ctx.fillText(palette.subText, w * 0.5, h * 0.74);
+  fitCanvasText(ctx, subText, w - 108, 22, 14, '600', SIGN_CJK_FONT_STACK);
+  ctx.fillText(subText, w * 0.5, h * 0.74);
+  ctx.restore();
 }
 
 function drawBladeSignCanvas(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  style: StyleKey
+  style: StyleKey,
+  customTitle?: string
 ): void {
   const cfg =
     style === 'style-a'
@@ -416,6 +500,7 @@ function drawBladeSignCanvas(
           text: '#112e23',
           topLabel: 'CAFÉ',
           botLabel: 'BISTRO',
+          neon: false,
         }
       : style === 'style-b'
         ? {
@@ -425,15 +510,70 @@ function drawBladeSignCanvas(
             text: '#1a1d24',
             topLabel: 'ESPRESSO',
             botLabel: 'SOHO',
+            neon: false,
           }
-        : {
-            bg: '#f4dcb0',
-            ring: '#192b47',
-            accent: '#a33822',
-            text: '#15233b',
-            topLabel: '珈琲',
-            botLabel: 'ROASTERY',
-          };
+        : style === 'style-c'
+          ? {
+              bg: '#f4dcb0',
+              ring: '#192b47',
+              accent: '#a33822',
+              text: '#15233b',
+              topLabel: '珈琲',
+              botLabel: 'ROASTERY',
+              neon: false,
+            }
+          : style === 'style-d'
+            ? {
+                bg: '#f1f5f9',
+                ring: '#1e293b',
+                accent: '#475569',
+                text: '#0f172a',
+                topLabel: 'ATELIER',
+                botLabel: 'GALLERIA',
+                neon: false,
+              }
+            : style === 'style-e'
+              ? {
+                  bg: '#4b1414',
+                  ring: '#ebd094',
+                  accent: '#f5d08a',
+                  text: '#fdf3dc',
+                  topLabel: '外滩',
+                  botLabel: 'SHANGHAI',
+                  neon: false,
+                }
+              : {
+                  bg: '#0f0b24',
+                  ring: '#00f0ff',
+                  accent: '#f43f5e',
+                  text: '#67e8f9',
+                  topLabel: '夜市',
+                  botLabel: 'CYBER',
+                  neon: true,
+                };
+
+  let topLabel = cfg.topLabel;
+  let botLabel = cfg.botLabel;
+  if (customTitle && customTitle.trim()) {
+    const tokens = customTitle
+      .trim()
+      .split(/[·|\-/\s]+/)
+      .filter(Boolean);
+    if (tokens.length >= 2) {
+      topLabel = tokens[0].slice(0, 10);
+      botLabel = tokens[1].slice(0, 10);
+    } else if (tokens[0]) {
+      const s = tokens[0];
+      if (s.length <= 4) {
+        topLabel = s;
+        botLabel = style === 'style-d' ? 'GALLERIA' : style === 'style-f' ? '24H' : cfg.botLabel;
+      } else {
+        const mid = Math.ceil(s.length / 2);
+        topLabel = s.slice(0, mid);
+        botLabel = s.slice(mid, mid + 6);
+      }
+    }
+  }
 
   ctx.fillStyle = cfg.bg;
   ctx.fillRect(0, 0, w, h);
@@ -442,7 +582,11 @@ function drawBladeSignCanvas(
   const cy = h * 0.5;
   const r = Math.min(w, h) * 0.44;
 
-  // Outer painted bezel ring
+  ctx.save();
+  if (cfg.neon) {
+    ctx.shadowColor = '#06b6d4';
+    ctx.shadowBlur = 16;
+  }
   ctx.strokeStyle = cfg.ring;
   ctx.lineWidth = 18;
   ctx.beginPath();
@@ -455,7 +599,7 @@ function drawBladeSignCanvas(
   ctx.arc(cx, cy, r - 18, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Minimalist steaming coffee cup icon in center
+  // Minimalist architectural emblem / coffee motif
   ctx.fillStyle = cfg.ring;
   ctx.beginPath();
   ctx.roundRect(cx - 42, cy - 18, 72, 54, [4, 4, 24, 24]);
@@ -465,10 +609,8 @@ function drawBladeSignCanvas(
   ctx.beginPath();
   ctx.arc(cx + 32, cy + 6, 16, -Math.PI * 0.45, Math.PI * 0.45);
   ctx.stroke();
-  // Saucer
   ctx.fillRect(cx - 56, cy + 40, 102, 9);
 
-  // Steam curls
   ctx.strokeStyle = cfg.accent;
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
@@ -479,14 +621,14 @@ function drawBladeSignCanvas(
     ctx.stroke();
   }
 
-  // Labels above & below
   ctx.fillStyle = cfg.text;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = style === 'style-c' ? '700 44px Georgia, serif' : '700 38px Georgia, serif';
-  ctx.fillText(cfg.topLabel, cx, cy - 102);
-  ctx.font = '700 32px "Segoe UI", sans-serif';
-  ctx.fillText(cfg.botLabel, cx, cy + 98);
+  fitCanvasText(ctx, topLabel, w * 0.68, 42, 22, '700', SIGN_CJK_FONT_STACK);
+  ctx.fillText(topLabel, cx, cy - 102);
+  fitCanvasText(ctx, botLabel, w * 0.68, 32, 18, '700', SIGN_CJK_FONT_STACK);
+  ctx.fillText(botLabel, cx, cy + 98);
+  ctx.restore();
 }
 
 function drawChalkboardCanvas(
@@ -516,7 +658,13 @@ function drawChalkboardCanvas(
       ? 'MENU DU JOUR'
       : style === 'style-b'
         ? 'DAILY ROAST'
-        : 'TODAY · 珈琲';
+        : style === 'style-d'
+          ? 'CURATED EDIT'
+          : style === 'style-e'
+            ? '沪上茶点'
+            : style === 'style-f'
+              ? 'NIGHT BAR · 夜市'
+              : 'TODAY · 珈琲';
   const items =
     style === 'style-a'
       ? [
@@ -534,13 +682,37 @@ function drawChalkboardCanvas(
             ['Brioche Bun', '$4.8'],
             ['Almond Tart', '$6.2'],
           ]
-        : [
-            ['Hand Drip', '¥650'],
-            ['Matcha Latte', '¥700'],
-            ['Espresso', '¥550'],
-            ['Shokupan Toast', '¥680'],
-            ['Custard Flan', '¥620'],
-          ];
+        : style === 'style-d'
+          ? [
+              ['Pour Over', '$6.5'],
+              ['Matcha Oat', '$6.0'],
+              ['Design Press', 'EDIT'],
+              ['Art Catalog', 'NEW'],
+              ['Rooftop Bar', 'OPEN'],
+            ]
+          : style === 'style-e'
+            ? [
+                ['手冲咖啡', '¥38'],
+                ['白兰花茶', '¥32'],
+                ['蝴蝶酥', '¥24'],
+                ['桂花拿铁', '¥42'],
+                ['鲜肉月饼', '¥18'],
+              ]
+            : style === 'style-f'
+              ? [
+                  ['Cyber Fizz', '¥45'],
+                  ['Yuzu Highball', '¥58'],
+                  ['Ramen Bowl', '¥48'],
+                  ['Late Espresso', '¥32'],
+                  ['24H Arcade', 'OPEN'],
+                ]
+              : [
+                  ['Hand Drip', '¥650'],
+                  ['Matcha Latte', '¥700'],
+                  ['Espresso', '¥550'],
+                  ['Shokupan Toast', '¥680'],
+                  ['Custard Flan', '¥620'],
+                ];
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f2d38c';
@@ -579,6 +751,8 @@ export class ShopfrontMaterials {
   public readonly texMgr: ACGTextureManager;
   public readonly barkMat: THREE.MeshStandardMaterial;
   public readonly foliageMat: THREE.MeshStandardMaterial;
+  public readonly sectionCutMat: THREE.MeshStandardMaterial;
+  public readonly waterMat: THREE.MeshStandardNodeMaterial;
 
   private sets: Record<StyleKey, Record<ShopMatKey, THREE.Material>>;
   private envTargets: THREE.MeshStandardMaterial[] = [];
@@ -597,6 +771,12 @@ export class ShopfrontMaterials {
   private canvasTextures: THREE.CanvasTexture[] = [];
   private leafTextures: FoliageTextureMaps;
   private allMaterials: THREE.Material[] = [];
+  private currentMood: LightingKey = 'mood-a';
+  private currentEnvMap: THREE.Texture | null = null;
+  private customSignCache = new Map<
+    string,
+    { fasciaMat: THREE.MeshStandardMaterial; bladeMat: THREE.MeshStandardMaterial }
+  >();
 
   constructor(onProgress?: (p: TextureLoadProgress) => void) {
     this.texMgr = new ACGTextureManager(onProgress);
@@ -897,6 +1077,21 @@ export class ShopfrontMaterials {
       })
     );
 
+    const sectionCutMat = this.track(
+      new THREE.MeshStandardMaterial({
+        color: '#20242c',
+        roughness: 0.88,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.sectionCutMat = sectionCutMat;
+
+    const waterMat = this.track(
+      createWaterNodeMaterial('#125e75', '#2da6b5', 1.0, 0.86)
+    );
+    this.waterMat = waterMat;
+
     const buildStyleSet = (style: StyleKey): Record<ShopMatKey, THREE.Material> => {
       // Crystal-clear Fresnel vitrine glass (low floor opacity so 3D interior shines clearly!)
       const vitrineGlass = createFresnelGlass('#f0f6fa', 0.16, 0.035, 0.6, false);
@@ -912,6 +1107,9 @@ export class ShopfrontMaterials {
       const awningTex = createCanvasTexture(512, 256, (ctx, w, h) => {
         if (style === 'style-a') drawStripedAwningCanvas(ctx, w, h, '#224c3d', '#f5eee0', '#d5b97d');
         else if (style === 'style-b') drawStripedAwningCanvas(ctx, w, h, '#a8442a', '#f4ede2', '#35373e');
+        else if (style === 'style-d') drawStripedAwningCanvas(ctx, w, h, '#334155', '#f8fafc', '#94a3b8');
+        else if (style === 'style-e') drawStripedAwningCanvas(ctx, w, h, '#6b1d1b', '#f3ead8', '#d4b26a');
+        else if (style === 'style-f') drawStripedAwningCanvas(ctx, w, h, '#1e1b4b', '#0891b2', '#ec4899');
         else drawStripedAwningCanvas(ctx, w, h, '#203454', '#f3ede0', '#c7a96f');
       });
       awningTex.wrapS = THREE.RepeatWrapping;
@@ -1244,6 +1442,313 @@ export class ShopfrontMaterials {
             roughness: 0.84,
           })
         );
+      } else if (style === 'style-d') {
+        // Modern Architectural Aluminum & Glass Curtain-Wall Galleria
+        upperWall = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.55, 0.55),
+            roughnessMap: metal.roughnessMap,
+            color: '#dce3ec',
+            metalness: 0.42,
+            roughness: 0.28,
+            envMapIntensity: 0.85,
+          })
+        );
+        shopfront = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.7, 0.7),
+            roughnessMap: metal.roughnessMap,
+            color: '#525866',
+            metalness: 0.78,
+            roughness: 0.26,
+            envMapIntensity: 0.95,
+          })
+        );
+        trim = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.5, 0.5),
+            roughnessMap: metal.roughnessMap,
+            color: '#e5ebf2',
+            metalness: 0.48,
+            roughness: 0.3,
+            envMapIntensity: 0.8,
+          })
+        );
+        cornice = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.6, 0.6),
+            color: '#cbd4df',
+            metalness: 0.52,
+            roughness: 0.32,
+            envMapIntensity: 0.8,
+          })
+        );
+        accentWood = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: timber.map,
+            normalMap: timber.normalMap,
+            normalScale: new THREE.Vector2(0.95, 0.95),
+            roughnessMap: timber.roughnessMap,
+            color: '#e2cfb5',
+            roughness: 0.44,
+            envMapIntensity: 0.52,
+          })
+        );
+        interiorFloor = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: tiles.map,
+            normalMap: tiles.normalMap,
+            normalScale: new THREE.Vector2(0.75, 0.75),
+            roughnessMap: tiles.roughnessMap,
+            color: '#f1efe9',
+            emissive: new THREE.Color('#fff1da'),
+            emissiveIntensity: 0.04,
+            roughness: 0.28,
+            envMapIntensity: 0.65,
+          })
+        );
+        interiorWall = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: plaster.normalMap,
+            normalScale: new THREE.Vector2(0.6, 0.6),
+            roughnessMap: plaster.roughnessMap,
+            color: '#f7f8fa',
+            emissive: new THREE.Color('#ffe8c8'),
+            emissiveIntensity: 0.08,
+            roughness: 0.76,
+          })
+        );
+        chairAccent = this.track(
+          new THREE.MeshStandardMaterial({
+            map: fabric.map,
+            normalMap: fabric.normalMap,
+            normalScale: new THREE.Vector2(1.0, 1.0),
+            roughnessMap: fabric.roughnessMap,
+            color: '#334155',
+            roughness: 0.7,
+          })
+        );
+        planterPot = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: plaster.normalMap,
+            normalScale: new THREE.Vector2(0.8, 0.8),
+            roughnessMap: plaster.roughnessMap,
+            color: '#94a3b8',
+            roughness: 0.65,
+            metalness: 0.2,
+          })
+        );
+      } else if (style === 'style-e') {
+        // Shanghai Bund Heritage Shikumen & Lacquered Teak Arcade
+        upperWall = this.track(
+          new THREE.MeshStandardMaterial({
+            map: brick.map,
+            normalMap: brick.normalMap,
+            normalScale: new THREE.Vector2(1.4, 1.4),
+            roughnessMap: brick.roughnessMap,
+            color: '#9c796c',
+            roughness: 0.86,
+          })
+        );
+        shopfront = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: walnut.map,
+            normalMap: walnut.normalMap,
+            normalScale: new THREE.Vector2(1.1, 1.1),
+            roughnessMap: walnut.roughnessMap,
+            color: '#632520',
+            roughness: 0.36,
+            metalness: 0.14,
+            envMapIntensity: 0.58,
+          })
+        );
+        trim = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: plaster.normalMap,
+            normalScale: new THREE.Vector2(1.05, 1.05),
+            roughnessMap: plaster.roughnessMap,
+            color: '#e6d8be',
+            roughness: 0.78,
+          })
+        );
+        cornice = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: plaster.normalMap,
+            normalScale: new THREE.Vector2(1.15, 1.15),
+            roughnessMap: plaster.roughnessMap,
+            color: '#dfd0b3',
+            roughness: 0.8,
+          })
+        );
+        accentWood = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: walnut.map,
+            normalMap: walnut.normalMap,
+            normalScale: new THREE.Vector2(1.2, 1.2),
+            roughnessMap: walnut.roughnessMap,
+            color: '#b5845c',
+            roughness: 0.44,
+            envMapIntensity: 0.55,
+          })
+        );
+        interiorFloor = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: timber.map,
+            normalMap: timber.normalMap,
+            normalScale: new THREE.Vector2(1.15, 1.15),
+            roughnessMap: timber.roughnessMap,
+            aoMap: timber.aoMap,
+            aoMapIntensity: 0.75,
+            color: '#c79e72',
+            emissive: new THREE.Color('#ffcb82'),
+            emissiveIntensity: 0.04,
+            roughness: 0.42,
+            envMapIntensity: 0.5,
+          })
+        );
+        interiorWall = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: plaster.normalMap,
+            normalScale: new THREE.Vector2(0.9, 0.9),
+            roughnessMap: plaster.roughnessMap,
+            color: '#efe2cc',
+            emissive: new THREE.Color('#ffcb82'),
+            emissiveIntensity: 0.08,
+            roughness: 0.82,
+          })
+        );
+        chairAccent = this.track(
+          new THREE.MeshStandardMaterial({
+            map: fabric.map,
+            normalMap: fabric.normalMap,
+            normalScale: new THREE.Vector2(1.15, 1.15),
+            roughnessMap: fabric.roughnessMap,
+            color: '#7c231c',
+            roughness: 0.72,
+          })
+        );
+        planterPot = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: plaster.normalMap,
+            normalScale: new THREE.Vector2(1.05, 1.05),
+            roughnessMap: plaster.roughnessMap,
+            color: '#5c2c24',
+            roughness: 0.72,
+          })
+        );
+      } else if (style === 'style-f') {
+        // Neon Night Cyberpunk / Shinjuku Illuminated Arcade District
+        upperWall = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.95, 0.95),
+            roughnessMap: metal.roughnessMap,
+            color: '#2c323d',
+            roughness: 0.62,
+            metalness: 0.28,
+            envMapIntensity: 0.65,
+          })
+        );
+        shopfront = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.9, 0.9),
+            roughnessMap: metal.roughnessMap,
+            color: '#171c26',
+            metalness: 0.84,
+            roughness: 0.26,
+            envMapIntensity: 0.95,
+          })
+        );
+        trim = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.7, 0.7),
+            color: '#3f516c',
+            metalness: 0.62,
+            roughness: 0.34,
+            envMapIntensity: 0.78,
+          })
+        );
+        cornice = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.75, 0.75),
+            color: '#253146',
+            metalness: 0.58,
+            roughness: 0.36,
+            emissive: new THREE.Color('#0891b2'),
+            emissiveIntensity: 0.22,
+          })
+        );
+        accentWood = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: walnut.map,
+            normalMap: walnut.normalMap,
+            normalScale: new THREE.Vector2(1.05, 1.05),
+            roughnessMap: walnut.roughnessMap,
+            color: '#9b7b63',
+            roughness: 0.44,
+            envMapIntensity: 0.55,
+          })
+        );
+        interiorFloor = this.trackEnv(
+          new THREE.MeshStandardMaterial({
+            map: tiles.map,
+            normalMap: tiles.normalMap,
+            normalScale: new THREE.Vector2(0.95, 0.95),
+            roughnessMap: tiles.roughnessMap,
+            color: '#6b778d',
+            emissive: new THREE.Color('#22d3ee'),
+            emissiveIntensity: 0.05,
+            roughness: 0.3,
+            envMapIntensity: 0.72,
+          })
+        );
+        interiorWall = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: plaster.normalMap,
+            normalScale: new THREE.Vector2(0.8, 0.8),
+            roughnessMap: plaster.roughnessMap,
+            color: '#3a4254',
+            emissive: new THREE.Color('#a855f7'),
+            emissiveIntensity: 0.14,
+            roughness: 0.78,
+          })
+        );
+        chairAccent = this.track(
+          new THREE.MeshStandardMaterial({
+            map: fabric.map,
+            normalMap: fabric.normalMap,
+            normalScale: new THREE.Vector2(1.1, 1.1),
+            roughnessMap: fabric.roughnessMap,
+            color: '#0e7490',
+            roughness: 0.68,
+          })
+        );
+        planterPot = this.track(
+          new THREE.MeshStandardMaterial({
+            map: plaster.map,
+            normalMap: metal.normalMap,
+            normalScale: new THREE.Vector2(0.9, 0.9),
+            roughnessMap: metal.roughnessMap,
+            color: '#283042',
+            roughness: 0.6,
+            metalness: 0.4,
+          })
+        );
       } else {
         // Tokyo Timber / Kissa
         upperWall = this.track(
@@ -1407,6 +1912,8 @@ export class ShopfrontMaterials {
         curtain: curtainMat,
         noren: norenMat,
         flowerRed: flowerRedMat,
+        sectionCut: sectionCutMat,
+        water: waterMat,
       };
     };
 
@@ -1414,6 +1921,9 @@ export class ShopfrontMaterials {
       'style-a': buildStyleSet('style-a'),
       'style-b': buildStyleSet('style-b'),
       'style-c': buildStyleSet('style-c'),
+      'style-d': buildStyleSet('style-d'),
+      'style-e': buildStyleSet('style-e'),
+      'style-f': buildStyleSet('style-f'),
     };
   }
 
@@ -1432,7 +1942,99 @@ export class ShopfrontMaterials {
     return this.sets[style];
   }
 
+  public getStyleSetForLot(
+    style: StyleKey,
+    signText?: string,
+    signSubtitle?: string
+  ): Record<ShopMatKey, THREE.Material> {
+    const base = this.sets[style];
+    const cleanTitle = signText?.trim() || '';
+    const cleanSub = signSubtitle?.trim() || '';
+    if (!cleanTitle && !cleanSub) return base;
+
+    const cacheKey = `${style}|${cleanTitle}|${cleanSub}`;
+    let pair = this.customSignCache.get(cacheKey);
+    if (!pair) {
+      const fasciaTex = createCanvasTexture(1024, 256, (ctx, w, h) =>
+        drawFasciaSignCanvas(ctx, w, h, style, cleanTitle, cleanSub)
+      );
+      this.canvasTextures.push(fasciaTex);
+      const isNeon = style === 'style-f';
+      const fasciaGlow =
+        this.currentMood === 'mood-c'
+          ? isNeon
+            ? 1.9
+            : 1.45
+          : this.currentMood === 'mood-b'
+            ? isNeon
+              ? 0.9
+              : 0.48
+            : isNeon
+              ? 0.65
+              : 0.12;
+      const fasciaMat = this.trackEnv(
+        new THREE.MeshStandardMaterial({
+          map: fasciaTex,
+          emissiveMap: fasciaTex,
+          emissive: new THREE.Color(isNeon ? '#a5f3fc' : '#ffe5b8'),
+          emissiveIntensity: fasciaGlow,
+          roughness: 0.34,
+          metalness: 0.14,
+          envMapIntensity: 0.65,
+        })
+      );
+      if (this.currentEnvMap) {
+        fasciaMat.envMap = this.currentEnvMap;
+        fasciaMat.needsUpdate = true;
+      }
+      this.fasciaMats.push(fasciaMat);
+
+      const bladeTex = createCanvasTexture(512, 512, (ctx, w, h) =>
+        drawBladeSignCanvas(ctx, w, h, style, cleanTitle)
+      );
+      this.canvasTextures.push(bladeTex);
+      const bladeGlow =
+        this.currentMood === 'mood-c'
+          ? isNeon
+            ? 1.75
+            : 1.12
+          : this.currentMood === 'mood-b'
+            ? isNeon
+              ? 0.85
+              : 0.55
+            : isNeon
+              ? 0.6
+              : 0.16;
+      const bladeMat = this.trackEnv(
+        new THREE.MeshStandardMaterial({
+          map: bladeTex,
+          emissiveMap: bladeTex,
+          emissive: new THREE.Color(isNeon ? '#a5f3fc' : '#ffdea0'),
+          emissiveIntensity: bladeGlow,
+          roughness: 0.25,
+          metalness: 0.05,
+          envMapIntensity: 0.55,
+        })
+      );
+      if (this.currentEnvMap) {
+        bladeMat.envMap = this.currentEnvMap;
+        bladeMat.needsUpdate = true;
+      }
+      this.bladeMats.push(bladeMat);
+
+      pair = { fasciaMat, bladeMat };
+      this.customSignCache.set(cacheKey, pair);
+    }
+
+    return {
+      ...base,
+      fasciaSign: pair.fasciaMat,
+      bladeSign: pair.bladeMat,
+    };
+  }
+
   public setEnvironmentMap(envMap: THREE.Texture | null): void {
+    this.currentEnvMap = envMap;
     for (const m of this.envTargets) {
       m.envMap = envMap;
       m.needsUpdate = true;
@@ -1448,6 +2050,7 @@ export class ShopfrontMaterials {
   }
 
   public applyMood(lighting: LightingKey): void {
+    this.currentMood = lighting;
     const isMorning = lighting === 'mood-a';
     const isApero = lighting === 'mood-b';
     const isEvening = lighting === 'mood-c';

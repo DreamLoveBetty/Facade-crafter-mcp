@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "boxes": [
+    {
+      "id": "night_boulevard",
+      "min": [
+        -22,
+        0,
+        6
+      ],
+      "max": [
+        22,
+        0.14,
+        14
+      ],
+      "lotId": "boulevard",
+      "kind": "road"
+    },
+    {
+      "id": "bund_teahouse_main",
+      "min": [
+        -20,
+        0,
+        -7.5
+      ],
+      "max": [
+        -8,
+        10.6,
+        3.5
+      ],
+      "lotId": "lot-bund-cafe",
+      "style": "style-e",
+      "signText": "外滩茶馆 · BUND TEA",
+      "signSubtitle": "SHANGHAI HERITAGE CAFÉ & TEA HOUSE",
+      "interiorType": "cafe"
+    },
+    {
+      "id": "bund_teahouse_terrace",
+      "min": [
+        -8,
+        0,
+        -6
+      ],
+      "max": [
+        -4,
+        7.2,
+        3.5
+      ],
+      "lotId": "lot-bund-cafe",
+      "style": "style-e",
+      "signText": "外滩茶馆 · BUND TEA",
+      "interiorType": "cafe"
+    },
+    {
+      "id": "central_plaza",
+      "min": [
+        -4,
+        0,
+        -6
+      ],
+      "max": [
+        4,
+        0.14,
+        6
+      ],
+      "lotId": "lot-central-plaza",
+      "style": "style-e",
+      "kind": "plaza"
+    },
+    {
+      "id": "cyber_diner_main",
+      "min": [
+        4,
+        0,
+        -7.5
+      ],
+      "max": [
+        15.5,
+        10.6,
+        3.5
+      ],
+      "lotId": "lot-cyber-dining",
+      "style": "style-f",
+      "signText": "赛博食肆 · NEON BITES",
+      "signSubtitle": "24H CYBER FOOD COURT & NIGHT MARKET",
+      "interiorType": "food_court"
+    },
+    {
+      "id": "cyber_diner_tower",
+      "min": [
+        15.5,
+        0,
+        -7.5
+      ],
+      "max": [
+        20,
+        14,
+        2.5
+      ],
+      "lotId": "lot-cyber-dining",
+      "style": "style-f",
+      "signText": "赛博食肆 · NEON BITES",
+      "interiorType": "food_court"
+    }
+  ],
+  "subdivisions": [],
+  "style": "style-e",
+  "lighting": "mood-c",
+  "customLook": {
+    "exposure": 1.06,
+    "uplights": 0.72,
+    "fogDensity": 0.006,
+    "contrast": 1.12,
+    "saturation": 1.18,
+    "interiorLightIntensity": 7.6,
+    "lampLightIntensity": 6.2,
+    "uplightColor": "#ffaa4c",
+    "backdropColor": "#0d1633",
+    "fogColor": "#0f1b3d"
+  },
+  "terrace": true,
+  "awnings": true,
+  "postFX": true,
+  "sliceY": null,
+  "camera": {
+    "pos": [
+      51.08,
+      27.996,
+      66.118
+    ],
+    "target": [
+      0,
+      7.04,
+      3.25
+    ],
+    "fov": 38
+  },
+  "walkthrough": {
+    "name": "Night Street Plaza to 2F Cutaway",
+    "speedMps": 4.5,
+    "eyeHeight": 1.65,
+    "fov": 45,
+    "closed": false,
+    "lookAheadMeters": 4.5,
+    "curveType": "centripetal",
+    "waypoints": [
+      {
+        "id": "plaza_entry",
+        "pos": [
+          0,
+          1.9,
+          10.5
+        ],
+        "lookAt": [
+          0,
+          3,
+          0
+        ],
+        "speedMps": 4.5,
+        "fov": 44,
+        "sliceY": null
+      },
+      {
+        "id": "plaza_mid",
+        "pos": [
+          3.6,
+          1.8,
+          7.6
+        ],
+        "lookAt": [
+          8.4,
+          2.3,
+          2.8
+        ],
+        "speedMps": 4.5,
+        "fov": 45,
+        "sliceY": null
+      },
+      {
+        "id": "door_pause",
+        "pos": [
+          8.3,
+          1.8,
+          5.4
+        ],
+        "lookAt": [
+          8.3,
+          2.2,
+          0.5
+        ],
+        "speedMps": 2,
+        "pauseSeconds": 0.5,
+        "fov": 48,
+        "sliceY": 7.2
+      },
+      {
+        "id": "climb_2f_cut",
+        "pos": [
+          9.2,
+          8.6,
+          4.2
+        ],
+        "lookAt": [
+          10,
+          4.6,
+          -2.5
+        ],
+        "speedMps": 2,
+        "fov": 48,
+        "sliceY": 7.2
+      },
+      {
+        "id": "inside_2f_cyber",
+        "pos": [
+          9.5,
+          5.5,
+          -0.5
+        ],
+        "lookAt": [
+          11.5,
+          4.5,
+          -5
+        ],
+        "speedMps": 2,
+        "fov": 50,
+        "sliceY": 7.2
+      },
+      {
+        "id": "cutaway_finale",
+        "pos": [
+          4.5,
+          11.5,
+          8.5
+        ],
+        "lookAt": [
+          -4,
+          4.2,
+          -1.5
+        ],
+        "speedMps": 2,
+        "fov": 46,
+        "sliceY": 7.2
+      }
+    ]
+  }
+}

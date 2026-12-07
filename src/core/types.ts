@@ -1,4 +1,29 @@
 import * as THREE from 'three/webgpu';
+import type { BoxKind, CustomLookOverride, FrontDir, InteriorType } from './sceneSchema';
+import type {
+  WalkthroughCurveType,
+  WalkthroughPresetId,
+  WalkthroughRoute,
+  WalkthroughSample,
+  WalkthroughWaypoint,
+} from './walkthrough';
+
+export type {
+  BoxKind,
+  CustomLookOverride,
+  FrontDir,
+  InteriorType,
+  WalkthroughCurveType,
+  WalkthroughPresetId,
+  WalkthroughRoute,
+  WalkthroughSample,
+  WalkthroughWaypoint,
+};
+
+export interface DynamicLightOverride {
+  interiorLightIntensity?: number;
+  lampLightIntensity?: number;
+}
 
 export type FaceDir = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 
@@ -16,6 +41,13 @@ export interface MassingBox {
   min: Vec3;
   max: Vec3;
   createdStep: number;
+  lotId?: string;
+  style?: StyleKey;
+  kind?: BoxKind;
+  signText?: string;
+  signSubtitle?: string;
+  interiorType?: InteriorType;
+  frontDir?: FrontDir;
 }
 
 export interface FaceSubdivision {
@@ -45,10 +77,45 @@ export interface MassingState {
   step: number;
 }
 
-export type ToolMode = 'extrude' | 'setback' | 'split' | 'inset';
+export type ToolMode =
+  | 'extrude'
+  | 'setback'
+  | 'split'
+  | 'inset'
+  | 'move'
+  | 'path'
+  | 'place_building'
+  | 'place_road';
 export type SplitAxis = 'auto' | 'u' | 'v' | 'grid';
 
-export type StyleKey = 'style-a' | 'style-b' | 'style-c';
+export type PlacementKind = 'building' | 'road' | 'plaza';
+
+export interface PlacementConfig {
+  kind: PlacementKind;
+  width: number;
+  depth: number;
+  height: number;
+  style: StyleKey;
+  interiorType: InteriorType;
+  signText: string;
+  frontDir?: FrontDir;
+}
+
+export interface PlacementHoverInfo {
+  min: Vec3;
+  max: Vec3;
+  valid: boolean;
+  reason?: 'overlap' | 'bounds';
+}
+
+export interface MovePreviewResult {
+  dx: number;
+  dz: number;
+  valid: boolean;
+  reason?: 'overlap' | 'bounds';
+}
+
+export type StyleKey = 'style-a' | 'style-b' | 'style-c' | 'style-d' | 'style-e' | 'style-f';
 export type LightingKey = 'mood-a' | 'mood-b' | 'mood-c';
 
 export interface DragPreviewInfo {
@@ -66,11 +133,25 @@ export interface MetricItem {
   value: string;
 }
 
+export interface PresetBoxDef {
+  id?: string;
+  min: Vec3;
+  max: Vec3;
+  lotId?: string;
+  style?: StyleKey;
+  kind?: BoxKind;
+  signText?: string;
+  signSubtitle?: string;
+  interiorType?: InteriorType;
+  frontDir?: FrontDir;
+}
+
 export interface PresetDef {
   id: string;
   label: string;
   defaultStyle?: StyleKey;
-  boxes: { min: Vec3; max: Vec3 }[];
+  defaultSliceY?: number | null;
+  boxes: PresetBoxDef[];
 }
 
 export interface StyleOption {
@@ -182,7 +263,7 @@ export interface ProjectConfig {
   repoSlug: string;
   scale: MassingScaleConfig;
   presets: PresetDef[];
-  styles: [StyleOption, StyleOption, StyleOption];
+  styles: StyleOption[];
   lightingOptions: [LightingOption, LightingOption, LightingOption];
   defaultLighting: LightingKey;
   lightingLooks: Record<LightingKey, StudioLook>;
